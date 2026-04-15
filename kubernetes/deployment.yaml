@@ -20,7 +20,7 @@ spec:
       containers:
         - name: assistant
           image: ${REGISTRY:-localhost:31500}/llmmllab-assistant:${TAG:-latest}
-          imagePullPolicy: ${IMAGE_PULL_POLICY:-IfNotPresent}
+          imagePullPolicy: Always
           ports:
             - name: gateway
               containerPort: 19001
@@ -73,3 +73,6 @@ spec:
       # For local registry without TLS verification
       imagePullSecrets:
         - name: registry-secret
+      # Force scheduling on ARM64 nodes (Raspberry Pi nodes)
+      nodeSelector:
+        kubernetes.io/arch: arm64

@@ -15,13 +15,14 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Configuration Environment Variables
 # ==========================================
 # These can be overridden at runtime or via .env file
-ENV REGISTRY_URL=${REGISTRY_URL:-localhost:31500}
+ENV REGISTRY_URL=${REGISTRY_URL:-192.168.0.71:31500}
 ENV NODE_VERSION=${NODE_VERSION:-22}
 ENV PYTHON_VERSION=${PYTHON_VERSION:-3.11}
 
 # ==========================================
 # System Dependencies
 # ==========================================
+# Update apt and install packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Core utilities
     curl \
@@ -52,8 +53,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Node.js prerequisites
     ca-certificates \
     gnupg \
-    locales \
-    && rm -rf /var/lib/apt/lists/*
+    locales
 
 # Set locale
 RUN locale-gen en_US.UTF-8
@@ -73,26 +73,15 @@ RUN node --version && npm --version
 # ==========================================
 # Global npm Packages
 # ==========================================
-RUN npm install -g \
-    npm@latest \
-    corepack \
-    pnpm \
-    && npm cache clean --force
-
-# Enable corepack for bun
-RUN corepack enable && corepack prepare bun@latest --activate
+RUN npm install -g pnpm
 
 # ==========================================
 # Python Packages
 # ==========================================
+# Note: browser-use requires Python 3.11+
+# Ubuntu 22.04 has Python 3.10, so we skip it for now
+# Can be added later with Python 3.11 installation
 RUN pip3 install --no-cache-dir --upgrade pip setuptools wheel
-
-# Install browser-use in a virtual environment
-RUN python3 -m venv /opt/browser-use
-ENV VIRTUAL_ENV=/opt/browser-use
-ENV PATH="/opt/browser-use/bin:$PATH"
-
-RUN pip install --no-cache-dir browser-use
 
 # ==========================================
 # Install OpenClaw CLI
@@ -146,5 +135,5 @@ EXPOSE 19001 19003
 # ==========================================
 # Default Command
 # ==========================================
-# The container starts with a bash shell, but can override to run OpenClaw
-CMD ["/bin/bash", "-c", "source /home/assistant/llmmllab-assistant/scripts/setup.sh && exec /bin/bash"]
+# Keep container running - can be overridden at runtime
+CMD ["tail", "-f", "/dev/null"]

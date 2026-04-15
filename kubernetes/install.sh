@@ -5,6 +5,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+KUBERNETES_DIR="$SCRIPT_DIR"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 # Colors
@@ -112,12 +113,12 @@ if [ "$CREATE_NAMESPACE" = true ]; then
 fi
 
 # Create secrets (user must edit secrets.yaml with real values first)
-if [ -f "$PROJECT_ROOT/secrets.yaml" ]; then
+if [ -f "$KUBERNETES_DIR/secrets.yaml" ]; then
     log_info "Applying secrets..."
     if [ "$DRY_RUN" = true ]; then
-        kubectl apply -f "$PROJECT_ROOT/secrets.yaml" --dry-run=client -n "$NAMESPACE"
+        kubectl apply -f "$KUBERNETES_DIR/secrets.yaml" --dry-run=client -n "$NAMESPACE"
     else
-        kubectl apply -f "$PROJECT_ROOT/secrets.yaml" -n "$NAMESPACE"
+        kubectl apply -f "$KUBERNETES_DIR/secrets.yaml" -n "$NAMESPACE"
     fi
 else
     log_warn "secrets.yaml not found. Create it with real values first."
@@ -126,17 +127,9 @@ fi
 # Apply PVC
 log_info "Applying PersistentVolumeClaim..."
 if [ "$DRY_RUN" = true ]; then
-    kubectl apply -f "$PROJECT_ROOT/pvc.yaml" --dry-run=client -n "$NAMESPACE"
+    kubectl apply -f "$KUBERNETES_DIR/pvc.yaml" --dry-run=client -n "$NAMESPACE"
 else
-    kubectl apply -f "$PROJECT_ROOT/pvc.yaml" -n "$NAMESPACE"
-fi
-
-# Apply ConfigMap
-log_info "Applying ConfigMap..."
-if [ "$DRY_RUN" = true ]; then
-    kubectl apply -f "$PROJECT_ROOT/configmap.yaml" --dry-run=client -n "$NAMESPACE"
-else
-    kubectl apply -f "$PROJECT_ROOT/configmap.yaml" -n "$NAMESPACE"
+    kubectl apply -f "$KUBERNETES_DIR/pvc.yaml" -n "$NAMESPACE"
 fi
 
 # Apply Deployment with environment variable substitution
@@ -145,31 +138,31 @@ if [ "$DRY_RUN" = true ]; then
     sed -e "s|\${REGISTRY:-localhost:31500}|${REGISTRY}|g" \
         -e "s|\${TAG:-latest}|${TAG}|g" \
         -e "s|\${IMAGE_PULL_POLICY:-IfNotPresent}|${IMAGE_PULL_POLICY}|g" \
-        "$PROJECT_ROOT/deployment.yaml" | kubectl apply --dry-run=client -f - -n "$NAMESPACE"
+        "$KUBERNETES_DIR/deployment.yaml" | kubectl apply --dry-run=client -f - -n "$NAMESPACE"
 else
     sed -e "s|\${REGISTRY:-localhost:31500}|${REGISTRY}|g" \
         -e "s|\${TAG:-latest}|${TAG}|g" \
         -e "s|\${IMAGE_PULL_POLICY:-IfNotPresent}|${IMAGE_PULL_POLICY}|g" \
-        "$PROJECT_ROOT/deployment.yaml" | kubectl apply -f - -n "$NAMESPACE"
+        "$KUBERNETES_DIR/deployment.yaml" | kubectl apply -f - -n "$NAMESPACE"
 fi
 
 # Apply Service
 log_info "Applying Service..."
 if [ "$DRY_RUN" = true ]; then
     sed -e "s|\${SERVICE_TYPE:-ClusterIP}|${SERVICE_TYPE}|g" \
-        "$PROJECT_ROOT/service.yaml" | kubectl apply --dry-run=client -f - -n "$NAMESPACE"
+        "$KUBERNETES_DIR/service.yaml" | kubectl apply --dry-run=client -f - -n "$NAMESPACE"
 else
     sed -e "s|\${SERVICE_TYPE:-ClusterIP}|${SERVICE_TYPE}|g" \
-        "$PROJECT_ROOT/service.yaml" | kubectl apply -f - -n "$NAMESPACE"
+        "$KUBERNETES_DIR/service.yaml" | kubectl apply -f - -n "$NAMESPACE"
 fi
 
 # Apply Gateway API if requested
 if [ "$USE_GATEWAY_API" = true ]; then
     log_info "Applying Gateway API resources..."
     if [ "$DRY_RUN" = true ]; then
-        kubectl apply -f "$PROJECT_ROOT/gateway.yaml" --dry-run=client
+        kubectl apply -f "$KUBERNETES_DIR/gateway.yaml" --dry-run=client
     else
-        kubectl apply -f "$PROJECT_ROOT/gateway.yaml"
+        kubectl apply -f "$KUBERNETES_DIR/gateway.yaml"
     fi
 fi
 
