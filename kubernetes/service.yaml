@@ -1,0 +1,22 @@
+# Service for llmmllab-assistant
+# kubectl apply -f kubernetes/service.yaml
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: llmmllab-assistant
+  labels:
+    app: llmmllab-assistant
+spec:
+  type: ${SERVICE_TYPE:-ClusterIP}
+  ports:
+    - name: gateway
+      port: 19001
+      targetPort: 19001
+      protocol: TCP
+    - name: browser
+      port: 19003
+      targetPort: 19003
+      protocol: TCP
+  selector:
+    app: llmmllab-assistant

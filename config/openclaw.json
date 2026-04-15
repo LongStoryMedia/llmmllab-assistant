@@ -1,0 +1,15 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "/home/assistant/.openclaw/workspace",
+      "model": "llmmllab/Qwen3_5_122B_A10B"
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "port": 19001,
+    "auth": {
+      "mode": "token"
+    }
+  }
+}

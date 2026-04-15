@@ -1,0 +1,19 @@
+# Persistent Volume Claim for assistant home directory
+# This persists the OpenClaw workspace, sessions, and user data
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: assistant-home-pvc
+  labels:
+    app: llmmllab-assistant
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  # Uncomment and modify for specific storage class
+  # storageClassName: standard
+  # For local cluster storage, you may want:
+  # storageClassName: local-path

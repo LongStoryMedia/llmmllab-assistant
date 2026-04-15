@@ -1,0 +1,77 @@
+# Gateway API configuration for llmmllab-assistant
+# Uses nginx-gateway-fabric for routing
+# kubectl apply -f kubernetes/gateway.yaml
+
+# GatewayClass - defines the type of gateway
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: nginx
+  labels:
+    app: llmmllab-assistant
+spec:
+  controllerName: nginx.org/gateway-class
+
+---
+# Gateway - the load balancer implementation
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: lsm-gateway
+  namespace: nginx-gateway
+  labels:
+    app: llmmllab-assistant
+spec:
+  gatewayClassName: nginx
+  listeners:
+    - name: assistant
+      port: 8001
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+---
+# HTTPRoute - routes traffic to the assistant service
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: assistant-route
+  namespace: nginx-gateway
+  labels:
+    app: llmmllab-assistant
+spec:
+  parentRefs:
+    - name: lsm-gateway
+      sectionName: assistant
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: llmmllab-assistant
+          namespace: llmmllab
+          port: 19001
+
+---
+# ClientSettingsPolicy - configure timeouts for long-running connections
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: assistant-policy
+  namespace: nginx-gateway
+  labels:
+    app: llmmllab-assistant
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: assistant-route
+  body:
+    maxSize: "0"  # Unlimited body size
+  keepAlive:
+    time: 9999s
+    timeout:
+      server: 9099s
+      header: 9999s

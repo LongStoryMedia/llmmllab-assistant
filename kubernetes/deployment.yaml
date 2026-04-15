@@ -1,0 +1,75 @@
+# Deployment for llmmllab-assistant
+# kubectl apply -f kubernetes/deployment.yaml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llmmllab-assistant
+  labels:
+    app: llmmllab-assistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llmmllab-assistant
+  template:
+    metadata:
+      labels:
+        app: llmmllab-assistant
+    spec:
+      containers:
+        - name: assistant
+          image: ${REGISTRY:-localhost:31500}/llmmllab-assistant:${TAG:-latest}
+          imagePullPolicy: ${IMAGE_PULL_POLICY:-IfNotPresent}
+          ports:
+            - name: gateway
+              containerPort: 19001
+              protocol: TCP
+            - name: browser
+              containerPort: 19003
+              protocol: TCP
+          env:
+            # OpenClaw Configuration
+            - name: OPENCLAW_GATEWAY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: gateway-token
+            - name: ANTHROPIC_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: anthropic-token
+            - name: ANTHROPIC_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: anthropic-url
+            # Container Configuration
+            - name: REGISTRY_URL
+              value: ${REGISTRY_URL:-localhost:31500}
+            - name: NODE_VERSION
+              value: "22"
+          volumeMounts:
+            - name: assistant-home
+              mountPath: /home/assistant
+            - name: config-volume
+              mountPath: /home/assistant/llmmllab-assistant/config
+              readOnly: true
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "1000m"
+            limits:
+              memory: "8Gi"
+              cpu: "4000m"
+      volumes:
+        - name: assistant-home
+          persistentVolumeClaim:
+            claimName: assistant-home-pvc
+        - name: config-volume
+          configMap:
+            name: assistant-config
+      # For local registry without TLS verification
+      imagePullSecrets:
+        - name: registry-secret
